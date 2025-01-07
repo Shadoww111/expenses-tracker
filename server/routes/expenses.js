@@ -47,4 +47,43 @@ router.post(
   }
 );
 
+// PUT /api/expenses/:id
+router.put("/:id", async (req, res) => {
+  try {
+    const expense = await Expense.findOne({
+      where: { id: req.params.id, userId: req.user.id },
+    });
+    if (!expense) return res.status(404).json({ message: "Expense not found" });
+
+    const { title, amount, category, date, notes } = req.body;
+    await expense.update({
+      title: title || expense.title,
+      amount: amount || expense.amount,
+      category: category || expense.category,
+      date: date || expense.date,
+      notes: notes !== undefined ? notes : expense.notes,
+    });
+    res.json(expense);
+  } catch (error) {
+    console.error("Update expense error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+// DELETE /api/expenses/:id
+router.delete("/:id", async (req, res) => {
+  try {
+    const expense = await Expense.findOne({
+      where: { id: req.params.id, userId: req.user.id },
+    });
+    if (!expense) return res.status(404).json({ message: "Expense not found" });
+
+    await expense.destroy();
+    res.json({ message: "Expense deleted" });
+  } catch (error) {
+    console.error("Delete expense error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
 module.exports = router;
