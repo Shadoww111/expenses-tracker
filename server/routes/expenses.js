@@ -102,3 +102,56 @@ router.delete("/:id", async (req, res) => {
 });
 
 module.exports = router;
+
+// GET /api/expenses/stats
+const { sequelize } = require("../config/db");
+
+router.get("/stats", async (req, res) => {
+  try {
+    const { startDate, endDate } = req.query;
+    const where = { userId: req.user.id };
+    if (startDate && endDate) where.date = { [Op.between]: [startDate, endDate] };
+
+    const totalResult = await Expense.findOne({
+      where,
+      attributes: [
+        [sequelize.fn("SUM", sequelize.col("amount")), "total"],
+        [sequelize.fn("COUNT", sequelize.col("id")), "count"],
+        [sequelize.fn("AVG", sequelize.col("amount")), "average"],
+      ],
+      raw: true,
+    });
+
+    const byCategory = await Expense.findAll({
+      where,
+      attributes: ["category", [sequelize.fn("SUM", sequelize.col("amount")), "total"], [sequelize.fn("COUNT", sequelize.col("id")), "count"]],
+      group: ["category"],
+      order: [[sequelize.fn("SUM", sequelize.col("amount")), "DESC"]],
+      raw: true,
+    });
+
+    const monthly = await Expense.findAll({
+      where: { userId: req.user.id, date: { [Op.gte]: new Date(new Date().setMonth(new Date().getMonth() - 12)) } },
+      attributes: [
+        [sequelize.fn("YEAR", sequelize.col("date")), "year"],
+        [sequelize.fn("MONTH", sequelize.col("date")), "month"],
+        [sequelize.fn("SUM", sequelize.col("amount")), "total"],
+        [sequelize.fn("COUNT", sequelize.col("id")), "count"],
+      ],
+      group: [sequelize.fn("YEAR", sequelize.col("date")), sequelize.fn("MONTH", sequelize.col("date"))],
+      order: [[sequelize.fn("YEAR", sequelize.col("date")), "ASC"], [sequelize.fn("MONTH", sequelize.col("date")), "ASC"]],
+      raw: true,
+    });
+
+    res.json({
+      total: parseFloat(totalResult.total) || 0,
+      count: parseInt(totalResult.count) || 0,
+      average: parseFloat(totalResult.average) || 0,
+      byCategory,
+      monthly,
+    });
+  } catch (error) {
+    console.error("Get stats error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+});
