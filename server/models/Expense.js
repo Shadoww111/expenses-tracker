@@ -13,10 +13,16 @@ const Expense = sequelize.define(
     title: {
       type: DataTypes.STRING(100),
       allowNull: false,
+      validate: { len: [1, 100] },
     },
     amount: {
       type: DataTypes.DECIMAL(10, 2),
       allowNull: false,
+      validate: { min: 0.01 },
+      get() {
+        const val = this.getDataValue("amount");
+        return val ? parseFloat(val) : null;
+      },
     },
     category: {
       type: DataTypes.ENUM(
@@ -38,6 +44,7 @@ const Expense = sequelize.define(
     userId: {
       type: DataTypes.INTEGER,
       allowNull: false,
+      references: { model: User, key: "id" },
     },
   },
   { tableName: "expenses", timestamps: true }
