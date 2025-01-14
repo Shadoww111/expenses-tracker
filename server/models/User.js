@@ -14,16 +14,26 @@ const User = sequelize.define(
       type: DataTypes.STRING(50),
       allowNull: false,
       unique: true,
+      validate: {
+        len: [3, 50],
+        notEmpty: true,
+      },
     },
     email: {
       type: DataTypes.STRING(100),
       allowNull: false,
       unique: true,
-      validate: { isEmail: true },
+      validate: {
+        isEmail: true,
+        notEmpty: true,
+      },
     },
     password: {
       type: DataTypes.STRING(255),
       allowNull: false,
+      validate: {
+        len: [6, 255],
+      },
     },
   },
   {
