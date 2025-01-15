@@ -12,13 +12,12 @@ const generateToken = (id) => {
   });
 };
 
-// POST /api/auth/register
 router.post(
   "/register",
   [
-    body("username").trim().isLength({ min: 3, max: 50 }),
-    body("email").isEmail().normalizeEmail(),
-    body("password").isLength({ min: 6 }),
+    body("username").trim().isLength({ min: 3, max: 50 }).withMessage("Username must be between 3 and 50 characters"),
+    body("email").isEmail().normalizeEmail().withMessage("Please enter a valid email"),
+    body("password").isLength({ min: 6 }).withMessage("Password must be at least 6 characters"),
   ],
   async (req, res) => {
     try {
@@ -41,18 +40,17 @@ router.post(
         user: { id: user.id, username: user.username, email: user.email },
       });
     } catch (error) {
-      console.error("Register error:", error);
+      console.error("Register error:", error.message);
       res.status(500).json({ message: "Server error" });
     }
   }
 );
 
-// POST /api/auth/login
 router.post(
   "/login",
   [
-    body("email").isEmail().normalizeEmail(),
-    body("password").notEmpty(),
+    body("email").isEmail().normalizeEmail().withMessage("Please enter a valid email"),
+    body("password").notEmpty().withMessage("Password is required"),
   ],
   async (req, res) => {
     try {
@@ -72,15 +70,16 @@ router.post(
         user: { id: user.id, username: user.username, email: user.email },
       });
     } catch (error) {
-      console.error("Login error:", error);
+      console.error("Login error:", error.message);
       res.status(500).json({ message: "Server error" });
     }
   }
 );
 
-// GET /api/auth/me
 router.get("/me", auth, async (req, res) => {
-  res.json({ user: { id: req.user.id, username: req.user.username, email: req.user.email } });
+  res.json({
+    user: { id: req.user.id, username: req.user.username, email: req.user.email },
+  });
 });
 
 module.exports = router;
