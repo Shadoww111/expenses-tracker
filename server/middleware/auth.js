@@ -4,6 +4,7 @@ const User = require("../models/User");
 const auth = async (req, res, next) => {
   try {
     const authHeader = req.header("Authorization");
+
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({ message: "No token, authorization denied" });
     }
@@ -12,11 +13,16 @@ const auth = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     const user = await User.findByPk(decoded.id);
-    if (!user) return res.status(401).json({ message: "Token is not valid" });
+    if (!user) {
+      return res.status(401).json({ message: "Token is not valid" });
+    }
 
     req.user = user;
     next();
   } catch (error) {
+    if (error.name === "TokenExpiredError") {
+      return res.status(401).json({ message: "Token has expired" });
+    }
     res.status(401).json({ message: "Token is not valid" });
   }
 };
